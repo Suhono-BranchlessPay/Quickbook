@@ -1,4 +1,4 @@
-"""Simulate all 7 QuickBooks webhook event types against local collector."""
+"""Simulate all 7 QuickBooks webhook event types (local collector or BP production)."""
 
 from __future__ import annotations
 
@@ -10,14 +10,38 @@ import time
 import requests
 from dotenv import load_dotenv
 
-from qbo_bp_collector.signature import compute_signature
-
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "src"))
 load_dotenv(os.path.join(ROOT, ".env"), override=True)
 
-BASE_URL = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8080"
-WEBHOOK_URL = "%s/webhook/quickbooks" % BASE_URL.rstrip("/")
+from qbo_bp_collector.signature import compute_signature
+
+
+def resolve_webhook_url() -> tuple[str, bool]:
+    """Return (url, require_signature)."""
+    arg = sys.argv[1].strip().lower() if len(sys.argv) > 1 else ""
+    target = os.getenv("WEBHOOK_TARGET", "local").strip().lower()
+
+    if arg in ("production", "prod", "bp"):
+        url = os.getenv(
+            "BP_WEBHOOK_URL", "https://branchlesspay.com/api/v1/webhook/quickbooks"
+        ).rstrip("/")
+        return url, True
+
+    if arg.startswith("http://") or arg.startswith("https://"):
+        base = arg.rstrip("/")
+        if base.endswith("/webhook/quickbooks"):
+            return base, False
+        return "%s/webhook/quickbooks" % base, False
+
+    if target == "production":
+        url = os.getenv(
+            "BP_WEBHOOK_URL", "https://branchlesspay.com/api/v1/webhook/quickbooks"
+        ).rstrip("/")
+        return url, True
+
+    base = arg or "http://127.0.0.1:8080"
+    return "%s/webhook/quickbooks" % base.rstrip("/"), False
 
 
 def _build_events() -> list[tuple[str, dict]]:
@@ -54,6 +78,7 @@ def _payload(entity_name: str, operation: str, entity_id: str) -> dict:
 
 
 def main() -> int:
+    webhook_url, require_signature = resolve_webhook_url()
     verifier = os.getenv("QB_WEBHOOK_VERIFIER_TOKEN", "").strip()
     bp_key = os.getenv("BP_LICENSE_KEY", "").strip()
     skip_sig = os.getenv("QB_SKIP_SIGNATURE_VERIFY", "1").strip() in (
@@ -62,15 +87,23 @@ def main() -> int:
         "yes",
     )
 
+    print("Webhook URL:", webhook_url)
+    print("Signature required:", require_signature or not skip_sig)
+    print()
+
+    if (require_signature or not skip_sig) and not verifier:
+        print("ERROR: QB_WEBHOOK_VERIFIER_TOKEN required for production/signed webhooks")
+        return 1
+
     results = []
     for label, payload in _build_events():
         raw = json.dumps(payload).encode("utf-8")
         headers = {"Content-Type": "application/json"}
-        if not skip_sig and verifier:
+        if require_signature or (not skip_sig and verifier):
             headers["intuit-signature"] = compute_signature(verifier, raw)
 
         t0 = time.time()
-        response = requests.post(WEBHOOK_URL, data=raw, headers=headers, timeout=30)
+        response = requests.post(webhook_url, data=raw, headers=headers, timeout=30)
         ms = int((time.time() - t0) * 1000)
         entry = {"label": label, "http_status": response.status_code, "ms": ms}
         try:
@@ -104,7 +137,12 @@ def main() -> int:
         results.append(entry)
         print(json.dumps(entry, indent=2))
 
-    out_path = os.path.join(ROOT, "docs", "LIVE_VERIFY_URLS.json")
+    out_name = (
+        "LIVE_VERIFY_URLS_PRODUCTION.json"
+        if require_signature or os.getenv("WEBHOOK_TARGET", "").lower() == "production"
+        else "LIVE_VERIFY_URLS.json"
+    )
+    out_path = os.path.join(ROOT, "docs", out_name)
     with open(out_path, "w", encoding="utf-8") as handle:
         json.dump(results, handle, indent=2)
     print("\nSaved:", out_path)

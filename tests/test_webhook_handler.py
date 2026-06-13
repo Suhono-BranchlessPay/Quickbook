@@ -12,6 +12,8 @@ def _settings(**overrides):
     base = dict(
         bp_license_key="bp_test_dummy",
         bp_api_url="https://branchlesspay.com/api/v1/anchor",
+        bp_webhook_url="https://branchlesspay.com/api/v1/webhook/quickbooks",
+        webhook_target="local",
         qb_client_id="cid",
         qb_client_secret="sec",
         qb_access_token="",

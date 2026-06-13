@@ -6,6 +6,7 @@ Immutable audit trail for QuickBooks Online invoices, payments, bills, sales rec
 |------|-------|
 | Scope | **M1 + M2** webhook/collector · **M3 + M4** verify display mapping |
 | Local webhook | `POST http://127.0.0.1:8080/webhook/quickbooks` |
+| **Production webhook (BP)** | **`POST https://branchlesspay.com/api/v1/webhook/quickbooks`** |
 | BP anchor API | `POST https://branchlesspay.com/api/v1/anchor` |
 | GitHub | https://github.com/Suhono-BranchlessPay/Quickbook |
 | Branch | **`dev` only** |
@@ -64,6 +65,18 @@ powershell -ExecutionPolicy Bypass -File scripts\run_tests.ps1
 ```
 
 Target: pytest + display tests (11+ PASS).
+
+---
+
+## Validate production webhook
+
+```powershell
+python scripts/check_env.py
+python scripts/simulate_all_events.py production
+```
+
+Set `WEBHOOK_TARGET=production` and real `QB_WEBHOOK_VERIFIER_TOKEN` from Intuit portal.
+See `docs/PRODUCTION_WEBHOOK.md`.
 
 ---
 

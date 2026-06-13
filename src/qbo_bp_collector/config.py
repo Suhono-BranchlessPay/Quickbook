@@ -18,6 +18,8 @@ QBO_TOKEN_URL = "https://oauth.platform.intuit.com/oauth2/v1/tokens/bearer"
 class Settings:
     bp_license_key: str
     bp_api_url: str
+    bp_webhook_url: str
+    webhook_target: str
     qb_client_id: str
     qb_client_secret: str
     qb_access_token: str
@@ -40,6 +42,10 @@ def get_settings() -> Settings:
         bp_api_url=os.getenv(
             "BP_API_URL", "https://branchlesspay.com/api/v1/anchor"
         ).rstrip("/"),
+        bp_webhook_url=os.getenv(
+            "BP_WEBHOOK_URL", "https://branchlesspay.com/api/v1/webhook/quickbooks"
+        ).rstrip("/"),
+        webhook_target=os.getenv("WEBHOOK_TARGET", "local").strip().lower(),
         qb_client_id=os.getenv("QB_CLIENT_ID", "").strip(),
         qb_client_secret=os.getenv("QB_CLIENT_SECRET", "").strip(),
         qb_access_token=os.getenv("QB_ACCESS_TOKEN", "").strip(),
