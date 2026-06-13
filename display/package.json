@@ -1,0 +1,10 @@
+{
+  "name": "qbo-bp-display",
+  "private": true,
+  "version": "0.1.0",
+  "description": "QuickBooks Online verify-page mapping for BranchlessPay M3+M4",
+  "type": "module",
+  "scripts": {
+    "test": "node --experimental-strip-types --test tests/*.test.mjs"
+  }
+}

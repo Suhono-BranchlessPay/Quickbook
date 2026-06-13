@@ -1,0 +1,15 @@
+.env
+.env.local
+*.docx
+*.pyc
+__pycache__/
+.pytest_cache/
+.venv/
+venv/
+data/failed_queue/*.json
+!data/failed_queue/.gitkeep
+data/anchor_cache/*.json
+!data/anchor_cache/.gitkeep
+*.log
+.DS_Store
+Thumbs.db

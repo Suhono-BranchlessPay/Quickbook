@@ -1,0 +1,21 @@
+{
+  "event_type": "qbo_invoice_created",
+  "reference_id": "INV-1001",
+  "amount": 1000,
+  "currency": "USD",
+  "voucher_date": "2026-06-13",
+  "timestamp": "2026-06-13T10:00:00Z",
+  "realm_id": "123456789",
+  "business_name": "Test Company LLC",
+  "metadata": {
+    "erp": "quickbooks",
+    "business_name": "Test Company LLC",
+    "contact_name": "John Smith",
+    "invoice_number": "INV-1001",
+    "status": "Pending",
+    "due_date": "2026-07-13",
+    "currency_code": "USD",
+    "realm_id": "123456789",
+    "amount_enriched": true
+  }
+}
